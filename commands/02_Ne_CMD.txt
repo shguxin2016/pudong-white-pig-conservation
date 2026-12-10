@@ -1,0 +1,8 @@
+# 按比例随机抽稀
+plink --bfile bestqc_noLD --thin 0.0075 --make-bed --chr-set 18 --out bestqc_thin
+
+# 转换成PLINK格式
+plink --bfile bestqc_thin --recode tabx --chr-set 18 --out bestqc_thin
+
+# SNeP计算Ne
+nohup /usr/local/bin/SNeP1.1 -ped bestqc_thin.ped -map bestqc_thin.map -out ./ne  -chr 1-18 -ld -maxdist 10000000000  -maf 0.01 -threads 30 > ne_rerun.log 2>&1 &

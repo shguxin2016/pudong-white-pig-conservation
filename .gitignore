@@ -1,0 +1,21 @@
+# 原始测序数据在 GSA CRA090112，不进本仓库
+*.fastq
+*.fastq.gz
+*.fq
+*.fq.gz
+# 基因型二进制（体积大、含个体基因型）
+*.bed
+*.bim
+*.fam
+*.ped
+*.map
+# 大体积中间文件
+*.vcf
+*.vcf.gz
+*.bcf
+*.ld
+# 本机环境
+.env
+.venv/
+__pycache__/
+*.pyc

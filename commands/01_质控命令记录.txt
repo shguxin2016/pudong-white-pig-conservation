@@ -1,0 +1,149 @@
+# 只保留SNP 
+plink --bfile rawdata/dp4miss0.2 --const-fid   -snps-only just-acgt --keep-allele-order  --biallelic-only strict  --allow-extra-chr --make-bed --out input/vcf-plink  --chr-set 18
+
+# SNP 位点重命名
+mv input/vcf-plink.bim input/vcf-plink-old.bim
+awk '{OFS=\"\t\"}{$2=$1\":\"$4}{print $0}' input/vcf-plink-old.bim> input/vcf-plink.bim
+rm  input/vcf-plink-old.bim
+
+# R
+# 提取分析样本
+setwd("input")
+
+# 增加数字转字符串功能
+sname=read.csv("sname.csv",header = T,sep=",",colClasses = c("chipID" = "character", "sampleID" = "character"))
+
+keep=data.frame(rep(0,nrow(sname)),sname$chipID)
+write.table(keep,"keep.txt",quote = F,row.names = F,col.names = F)
+ 
+system(paste0("plink --bfile vcf-plink  --keep keep.txt --make-bed --out keep --allow-extra-chr --chr-set 18)) #可在制作keep.txt后，单独运行pink命令
+
+# 修改样本ID
+updata=data.frame(rep(0,nrow(sname)),sname$chipID,rep(0,nrow(sname)),sname$sampleID)
+write.table(updata,"updata.txt",quote = F,row.names = F,col.names = F)
+
+system(paste0("plink --bfile keep --update-ids updata.txt --make-bed --out keep1 --allow-extra-chr --chr-set 18))  #可在制作updata.txt后，单独运行pink命令
+
+# 分析样本排序
+updata=data.frame(rep(0,nrow(sname)),sname$sampleID)
+write.table(updata,"updata_sort.txt",quote = F,row.names = F,col.names = F)
+
+system(paste0("plink --bfile keep1 --indiv-sort f updata_sort.txt --make-bed --out keep_sort --allow-extra-chr --chr-set 18)) #可在制作updata_sort.txt后，单独运行pink命令
+
+
+# 样本检出率质控
+plink --bfile keep_sort  --geno 0.1 --make-bed --out keep_sort-geno0.1 --allow-extra-chr --chr-set 18
+plink --bfile keep_sort-geno0.1   --mind 0.2 --recode --out keep_sort-geno0.1-mind --allow-extra-chr --chr-set 18
+
+# if *.irem 文件个数 > 0
+plink --bfile ../input/keep_sort --remove ../input/keep_sort-geno0.1-mind.irem --make-bed --out plink_rename --allow-extra-chr --chr-set 18
+
+# if *.irem 文件个数 = 0 , 样本全部保留，后期不进行个体检出率质控
+plink --bfile ../input/keep_sort  --make-bed --out plink_rename --allow-extra-chr --chr-set 18
+
+# 标记质控
+plink --bfile plink_rename --allow-extra-chr --snps-only just-acgt --chr 1-18 --geno 0.1 --maf 0.01 --hwe 0.000001 --make-bed --recode tabx --out bestqc_noLD --chr-set 18
+
+# LD去冗余，用于IBS计算和位点缺失率，筛查重复样本和不合格样本。筛查后，重新过滤不用该数据，而是用上述mind 0.2过滤的plink_rename.*数据
+plink --file bestqc_noLD --indep-pairwise 50 10 0.2f --chr-set 18
+plink --file bestqc_noLD --extract plink.prune.in --recode tabx --make-bed --out bestqc --chr-set 18
+
+# 位点缺失率统计
+plink --file bestqc --missing --out callrate --chr-set 18
+
+#利用IBS遗传距离矩阵检查重复采样个体
+plink --file bestqc  --distance square ibs --genome  --chr-set 18
+
+#R语言统计
+library(optparse)
+library(openxlsx)
+library(fs)
+dat=read.table(file="plink.genome",header=T,as.is=T)
+dat=dat[dat$DST>=0.99,]
+dat=dat[,c(2,4,12)]
+
+if(nrow(dat)>0) # 如果有重复采样个体
+{
+
+  # 输出重复样本列表
+
+  idx=match(dat$IID1,unique(dat$IID2))
+  datuniq=dat[is.na(idx),]
+  dupid1=unique(datuniq$IID1)
+
+  dupid=vector()
+  sex=vector()
+  keepid=vector()
+  rmid=vector()
+  sex_conflict=F
+  sname=read.csv(file=paste0(inpath,fsname),header=T,as.is=T)
+  imiss=read.table(file="callrate.imiss",header=T,as.is=T)
+  for(i in 1:length(dupid1))
+  {
+    # check dup samples sex
+
+    dupid.i=c(dupid1[i],datuniq$IID2[datuniq$IID1==dupid1[i]])
+    idx=match(dupid.i,sname$sampleID)
+    sex.i=sname$sex_true[idx]
+
+    if(length(unique(sex.i))!=1)
+    {
+      sex_conflict=T
+    }
+
+    sex[i]=paste0(sex.i,collapse=";")
+
+    # check dup sample missing rate
+
+    idx=match(dupid.i,imiss$IID)
+    imiss.i=imiss[idx,]
+
+    idx.lowmiss=which(imiss.i$F_MISS==min(imiss.i$F_MISS))
+    if(length(idx.lowmiss)>1){idx.lowmiss=idx.lowmiss[1]}
+    keepid[i]=imiss.i$IID[idx.lowmiss]
+    rmid=c(rmid,imiss.i$IID[-idx.lowmiss])
+
+    # dup sample ID
+
+    dupid[i]=paste0(c(dupid1[i],datuniq$IID2[datuniq$IID1==dupid1[i]]),collapse=";")
+
+  }
+
+  out=data.frame(group=1:length(dupid),dupid,keepid,stringsAsFactors=F)
+
+  write.csv(out,"ibs_dupsample.csv",row.names=F)
+
+  print(paste0("检测到重复样本",length(unique(dat$IID2))))
+
+  # report sex conflict info
+
+  if(sex_conflict)
+  {
+    out2=data.frame(group=1:length(dupid),dupid,sex,stringsAsFactors=F)
+
+    write.csv(out2,"ibs_dupsample_sexinfo.csv",row.names=F)
+
+    file.copy("ibs_dupsample_sexinfo.csv",outpath)
+
+    stop("Sex of duplicated samples are different, please check sample info!")
+  }
+
+  # 剔除缺失率较高的重复样本
+
+  print("将进行重复样本剔除...")
+
+  # dupid=unique(dat$IID2)
+  # dupid=data.frame(rep(0,length(dupid)),dupid,stringsAsFactors=F)
+  rmid=data.frame(rep(0,length(rmid)),rmid,stringsAsFactors=F)
+  write.table(rmid,file="dupid.list",col.names=F,row.names=F,quote=F,sep="\t")
+
+  system(sprintf("plink --bfile plink_rename  --allow-extra-chr --remove dupid.list --recode tabx --out plink_rename_rmdup --chr-set 18)) # 可在获得dupid.list后，单独运行此plink命令
+
+  print(paste0("重复样本已剔除，","剩余样本",nrow(sname),"，程序继续运行..."))
+
+  # 重新质控，重测序不再质控个体
+plink --file plink_rename_rmdup --allow-extra-chr --mind 1 --recode tabx --out indivqc --chr-set 18
+
+plink --file indivqc --allow-extra-chr --snps-only just-acgt --chr 1-18--geno 0.1 --maf 0.01 --hwe 0.000001 --make-bed --recode tabx --out bestqc_noLD  --chr-set 18
+
+

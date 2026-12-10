@@ -1,0 +1,21 @@
+# ROH 分析命令（源自交付文件 roh.log 第 2–10 行 "Options in effect"）
+# 软件：PLINK v1.90b6.26 64-bit (2 Apr 2022)
+# 运行环境：kpsny 服务器，工作目录 /mnt/data1/project/Genetic_Analysis_of_Germplasm_Resources/KPSNY032026009C/KPS202607049-KPS202607087/ne/output
+# 起始时间：2026-12-07 17:13:32
+
+plink \
+  --chr-set 18 \
+  --file bestqc_noLD \
+  --homozyg-density 1000 \
+  --homozyg-gap 1000 \
+  --homozyg-kb 1000 \
+  --homozyg-snp 30 \
+  --homozyg-window-het 1 \
+  --homozyg-window-missing 1 \
+  --homozyg-window-snp 50 \
+  --out roh1/roh
+
+# 输入：bestqc_noLD（13,367,276 SNP × 181 样本）
+# 输出：roh1/roh.hom（1,113 段 ROH，长度 1.0–2.8 Mb）、roh1/roh.hom.indiv（逐头 FROH 基础数据）
+# FROH 计算：FROH = ROH 长度(kb) / 2,310,000 kb（常染色体未修剪 bim 总长）
+# 说明：基因型文件由 .ped 重新写出 .bed（日志 "Performing single-pass .bed write (13367276 variants, 181 samples)"）
