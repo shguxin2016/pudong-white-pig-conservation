@@ -28,7 +28,8 @@
 │   ├── gqdp_aggregate_only.sh      仅重跑聚合段
 │   ├── gqdp_analyze.py             直方图 → 中位/分位/达标率报告
 │   ├── roh_froh_stats.py           逐头 FROH/ROH 段统计（图 2/图 3 数据来源，需检测方交付文件）
-│   └── plot_fig2_fig3.py           图 2/图 3 重绘（可直接用 results/ 两个 CSV 复现）
+│   ├── plot_fig2_fig3.py           图 2/图 3 重绘（可直接用 results/ 两个 CSV 复现）
+│   └── build_suppl_tables.py       电子补充材料 附表 S1–S4 重建（Froh.xlsx + maleVSfemale + family_male → 4 个 sheet，含论文口径断言）
 └── results/                       复算结果表
     ├── A4_ne_uncertainty.txt
     ├── A5_sensitivity_results.csv
@@ -48,7 +49,7 @@
 | 有效群体大小 | SNeP | 1.1 |
 | 亲缘矩阵 | GCTA | 1.94（VanRaden） |
 | 系统发育 | MEGA X | NJ 树 |
-| 复算脚本 | Python | 3.13 + numpy 2.2 |
+| 复算脚本 | Python | 3.13 + numpy 2.2（附表生成另需 openpyxl） |
 | 绘图（图 2/图 3） | Python matplotlib | 3.10 |
 | 统计脚本 | GNU awk (mawk) | 1.3.4 |
 
@@ -75,6 +76,9 @@
 7. **图 2/图 3 重绘与 3.3 逐头 ROH/FROH 统计** — `scripts/roh_froh_stats.py`、`scripts/plot_fig2_fig3.py`
    `roh_froh_stats.py` 解析检测方交付的 `Froh.xlsx`（181 头逐头 FROH）与 `roh.hom`（1,113 个 ROH 片段），输出 `results/froh_per_indiv.csv` 与 `results/roh_segments.csv`（已随仓库发布，性别判定以 64 公×117 母全配对表为准，芯片重复编号后缀 `_1` 已剥离）；`plot_fig2_fig3.py` 仅用这两个 CSV 即可复现论文图 2（逐头 FROH 降序条形图，公/母分色，参考线 0.0625 与 0.03）与图 3（A 长度分布、B 各染色体计数）。检测方交付文件（Froh.xlsx、roh.hom、maleVSfemale.csv）不在仓库内，可向作者索取。
 
+8. **电子补充材料 附表 S1–S4** — `scripts/build_suppl_tables.py`
+   输入检测方交付三表（`Froh.xlsx`、`maleVSfemale.csv`、`family_male.csv`），参数化生成投稿用 4 个 sheet：S1 样本信息与逐头 FROH（列值同源于 Froh.xlsx）；S2 家系归系名单（公猪 = family_male；母猪 = 与家系成员亲缘 ≥0.1 关联口径）；S3 公母选配速查表（7 488 对亲缘系数 + 0.05/0.1 两档建议）；S4 公猪归属家系与三档可配母猪数（0.05/0.1/0.15 逐对复算）。脚本内置论文口径断言（FROH 均值 0.00348、最大 0.0562、≥0.0625 0 头、≥0.03 3 头；三档最少 79/94/104；交叉 54/独家 10/头次 166），设 `COMPARE_XLSX` 可与已投稿表逐行集合比对——本仓库版本对投稿表的比对结果为 **4 个 sheet 全部一致（差异 0 行）**。依赖检测方交付文件，不在仓库内。
+
 ## 结果口径注意事项
 
 - SNeP 输出表列 Ne 为**截断整数**（8/12/16/20/23），全精度 8.40/12.57/16.04/20.54/23.55；论文 headline 与不确定度均按全精度口径。
@@ -83,6 +87,7 @@
 
 ## 版本
 
+- **v1.2**（2026-12-11）：新增 `scripts/build_suppl_tables.py`（电子补充材料附表 S1–S4 全量重建：Froh.xlsx + maleVSfemale.csv + family_male.csv → 4 个 sheet，内置论文口径断言；设 `COMPARE_XLSX` 可与已投稿表逐行比对，实测 4 个 sheet 差异 0 行）；FROH 分母更正为实测未修剪常染色体跨度 2 265 388 kb（`commands/03`、README、`scripts/*` 口径统一）。
 - **v1.1**（2026-12-11）：与论文修订版同步——新增图 2/图 3 重绘与逐头 FROH/ROH 段统计（`scripts/roh_froh_stats.py`、`scripts/plot_fig2_fig3.py`，`results/froh_per_indiv.csv`、`results/roh_segments.csv`）；节号映射更新（GQ/DP 归入 2.1）。
 - v1.0（2026-12-11）：首次发布。
 
