@@ -17,5 +17,5 @@ plink \
 
 # 输入：bestqc_noLD（13,367,276 SNP × 181 样本）
 # 输出：roh1/roh.hom（1,113 段 ROH，长度 1.0–2.8 Mb）、roh1/roh.hom.indiv（逐头 FROH 基础数据）
-# FROH 计算：FROH = ROH 长度(kb) / 2,310,000 kb（常染色体未修剪 bim 总长）
+# FROH 计算：FROH = ROH 长度(kb) / 2,265,388 kb（未修剪 bim 常染色体 18 条总跨度，实测；vendor Froh 列即此口径）
 # 说明：基因型文件由 .ped 重新写出 .bed（日志 "Performing single-pass .bed write (13367276 variants, 181 samples)"）
