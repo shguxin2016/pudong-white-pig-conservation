@@ -64,7 +64,7 @@
    `--thin 0.0075` → 99,909 SNP；SNeP 1.1（`-chr 1-18 -ld -mindist 50 -maxdist 2^32-1 -recrate 1e-8`）。**headline Ne = GenAgo0 五档调和平均 = 14.20**（SNeP 表列截断整数 13.72，差异 3.5%，论文中标注区间 13.7–14.2）。不确定度：留一染色体 jackknife SE **0.414**，95% CI **13.39–15.01**；bin 分层 bootstrap 95% CI 14.12–14.29；GenAgo0 bin r² 仅 0.0129–0.0189（近噪声底）。
 
 4. **2.4 ROH 与 FROH** — `commands/03_ROH_command.txt`
-   `--homozyg-density 1000 --homozyg-gap 1000 --homozyg-kb 1000 --homozyg-snp 30 --homozyg-window-het 1 --homozyg-window-missing 1 --homozyg-window-snp 50`；1,113 段 ROH（1.0–2.8 Mb）。**FROH = ROH 长度(kb) / 2,310,000 kb**（常染色体未修剪 bim 总长）。
+   `--homozyg-density 1000 --homozyg-gap 1000 --homozyg-kb 1000 --homozyg-snp 30 --homozyg-window-het 1 --homozyg-window-missing 1 --homozyg-window-snp 50`；1,113 段 ROH（1.0–2.8 Mb）。**FROH = ROH 长度(kb) / 2,265,388 kb**（未修剪 bim 常染色体 18 条总跨度，实测；vendor Froh 列即此口径）。
 
 5. **2.5 亲缘与家系** — `scripts/a5_dump_xlsx.py`、`a5_sensitivity.py`、`a5_part2_partition_fixed.py`
    GCTA VanRaden G 矩阵（LD 修剪 413,341 SNP，181 头）；三档阈值 0.05/0.10/0.15 复算可配母猪数与"其他"归属；17 家系/166 头次/交叉 54（84.4%）/独家 10 全部复现。**注意**：纯亲缘阈值 t≤0.10 时 64 公猪为单一连通分量，家系数依赖 NJ 拓扑判读（论文 4.1 已声明该口径）。
