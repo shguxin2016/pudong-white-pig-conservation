@@ -83,7 +83,7 @@
 
 ## 版本
 
-- **v1.1**（2026-12-12）：与论文修订版同步——新增图 2/图 3 重绘与逐头 FROH/ROH 段统计（`scripts/roh_froh_stats.py`、`scripts/plot_fig2_fig3.py`，`results/froh_per_indiv.csv`、`results/roh_segments.csv`）；节号映射更新（GQ/DP 归入 2.1）。
+- **v1.1**（2026-12-11）：与论文修订版同步——新增图 2/图 3 重绘与逐头 FROH/ROH 段统计（`scripts/roh_froh_stats.py`、`scripts/plot_fig2_fig3.py`，`results/froh_per_indiv.csv`、`results/roh_segments.csv`）；节号映射更新（GQ/DP 归入 2.1）。
 - v1.0（2026-12-11）：首次发布。
 
 ## 许可与引用
