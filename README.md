@@ -26,12 +26,16 @@
 │   ├── a5_part2_partition_fixed.py 家系划分与交叉家系统计复算
 │   ├── gqdp_window_stats.sh        360 窗口 GQ/DP 逐基因型统计（mawk）
 │   ├── gqdp_aggregate_only.sh      仅重跑聚合段
-│   └── gqdp_analyze.py             直方图 → 中位/分位/达标率报告
+│   ├── gqdp_analyze.py             直方图 → 中位/分位/达标率报告
+│   ├── roh_froh_stats.py           逐头 FROH/ROH 段统计（图 2/图 3 数据来源，需检测方交付文件）
+│   └── plot_fig2_fig3.py           图 2/图 3 重绘（可直接用 results/ 两个 CSV 复现）
 └── results/                       复算结果表
     ├── A4_ne_uncertainty.txt
     ├── A5_sensitivity_results.csv
     ├── A5_boar_pairable_counts.csv
     ├── gqdp_mean.csv / gqdp_summary.csv / gqdp_report.txt
+    ├── froh_per_indiv.csv            181 头逐头 FROH（排名/编号/性别）
+    └── roh_segments.csv              1 113 个 ROH 片段（染色体/长度）
 ```
 
 ## 软件环境
@@ -45,6 +49,7 @@
 | 亲缘矩阵 | GCTA | 1.94（VanRaden） |
 | 系统发育 | MEGA X | NJ 树 |
 | 复算脚本 | Python | 3.13 + numpy 2.2 |
+| 绘图（图 2/图 3） | Python matplotlib | 3.10 |
 | 统计脚本 | GNU awk (mawk) | 1.3.4 |
 
 ## 复现步骤 ↔ 论文各节
@@ -64,14 +69,22 @@
 5. **2.5 亲缘与家系** — `scripts/a5_dump_xlsx.py`、`a5_sensitivity.py`、`a5_part2_partition_fixed.py`
    GCTA VanRaden G 矩阵（LD 修剪 413,341 SNP，181 头）；三档阈值 0.05/0.10/0.15 复算可配母猪数与"其他"归属；17 家系/166 头次/交叉 54（84.4%）/独家 10 全部复现。**注意**：纯亲缘阈值 t≤0.10 时 64 公猪为单一连通分量，家系数依赖 NJ 拓扑判读（论文 4.1 已声明该口径）。
 
-6. **2.6 统计与 GQ/DP 质量描述** — `scripts/gqdp_*.sh`、`gqdp_analyze.py`
+6. **2.1 测序质量与基因型级 GQ/DP 质量描述** — `scripts/gqdp_*.sh`、`gqdp_analyze.py`
    360 窗口（18 染色体 × 20 × 1 Mb）= 360 Mb（15.6% 常染色体），命中 4,984,688 SNP、约 18.05 亿基因型调用。浦东白猪（181 头）：GQ 均值 36.06/中位 30，GQ≥20 占 76.69%；DP 均值 9.98/中位 9，DP≥10 占 49.67%；缺失 0。与全基因组平均深度 10.53× 互洽。
+
+7. **图 2/图 3 重绘与 3.3 逐头 ROH/FROH 统计** — `scripts/roh_froh_stats.py`、`scripts/plot_fig2_fig3.py`
+   `roh_froh_stats.py` 解析检测方交付的 `Froh.xlsx`（181 头逐头 FROH）与 `roh.hom`（1,113 个 ROH 片段），输出 `results/froh_per_indiv.csv` 与 `results/roh_segments.csv`（已随仓库发布，性别判定以 64 公×117 母全配对表为准，芯片重复编号后缀 `_1` 已剥离）；`plot_fig2_fig3.py` 仅用这两个 CSV 即可复现论文图 2（逐头 FROH 降序条形图，公/母分色，参考线 0.0625 与 0.03）与图 3（A 长度分布、B 各染色体计数）。检测方交付文件（Froh.xlsx、roh.hom、maleVSfemale.csv）不在仓库内，可向作者索取。
 
 ## 结果口径注意事项
 
 - SNeP 输出表列 Ne 为**截断整数**（8/12/16/20/23），全精度 8.40/12.57/16.04/20.54/23.55；论文 headline 与不确定度均按全精度口径。
 - FROH/Table 2 新旧结果**不可直接比较**（位点集合不同：旧口径含 LD 修剪，新口径为 13,367,276 未修剪 SNP）。
 - 命令记录中的绝对路径（如 `/beegfs/project/...`）为检测方服务器工作路径，仅作参数示例，复现时需替换为本机路径。
+
+## 版本
+
+- **v1.1**（2026-12-12）：与论文修订版同步——新增图 2/图 3 重绘与逐头 FROH/ROH 段统计（`scripts/roh_froh_stats.py`、`scripts/plot_fig2_fig3.py`，`results/froh_per_indiv.csv`、`results/roh_segments.csv`）；节号映射更新（GQ/DP 归入 2.1）。
+- v1.0（2026-12-11）：首次发布。
 
 ## 许可与引用
 
